@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Spectate Input Monitor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main id="monitor" class="monitor hidden" aria-hidden="true">
+        <section class="panel">
+            <header class="panel-header">
+                <div>
+                    <div class="label">Spectating</div>
+                    <div id="targetName" class="target">Unknown</div>
+                </div>
+                <div id="targetId" class="target-id">ID -</div>
+            </header>
+
+            <div class="input-surface">
+                <div class="keyboard" aria-label="Keyboard state">
+                    <div class="row function-row">
+                        <button data-key="ESC" data-source="keymapping" title="keymapping: ESCAPE" class="key small">Esc</button>
+                        <span class="gap"></span>
+                        <button data-key="F1" data-source="keymapping" class="key small">F1</button>
+                        <button data-key="F2" data-source="keymapping" class="key small">F2</button>
+                        <button data-key="F3" data-source="keymapping" class="key small">F3</button>
+                        <button data-key="F4" data-source="keymapping" class="key small">F4</button>
+                        <span class="gap"></span>
+                        <button data-key="F5" data-source="keymapping" class="key small">F5</button>
+                        <button data-key="F6" data-source="keymapping" class="key small">F6</button>
+                        <button data-key="F7" data-source="keymapping" class="key small">F7</button>
+                        <button data-key="F8" data-source="keymapping" class="key small">F8</button>
+                        <span class="gap"></span>
+                        <button data-key="F9" class="key small">F9</button>
+                        <button data-key="F10" class="key small">F10</button>
+                        <button data-key="F11" class="key small">F11</button>
+                        <button data-key="F12" class="key small">F12</button>
+                    </div>
+
+                    <div class="row">
+                        <button data-key="GRAVE" data-source="keymapping" title="keymapping: OEM_3" class="key">`</button>
+                        <button data-key="1" class="key">1</button>
+                        <button data-key="2" class="key">2</button>
+                        <button data-key="3" class="key">3</button>
+                        <button data-key="4" class="key">4</button>
+                        <button data-key="5" class="key">5</button>
+                        <button data-key="6" class="key">6</button>
+                        <button data-key="7" class="key">7</button>
+                        <button data-key="8" class="key">8</button>
+                        <button data-key="9" class="key">9</button>
+                        <button data-key="0" class="key">0</button>
+                        <button data-key="MINUS" data-source="keymapping" class="key">-</button>
+                        <button data-key="EQUALS" data-source="keymapping" class="key">=</button>
+                        <button data-key="BACKSPACE" class="key wide">Backspace</button>
+                    </div>
+
+                    <div class="row">
+                        <button data-key="TAB" class="key wide">Tab</button>
+                        <button data-key="Q" class="key">Q</button>
+                        <button data-key="W" class="key">W</button>
+                        <button data-key="E" class="key">E</button>
+                        <button data-key="R" class="key">R</button>
+                        <button data-key="T" class="key">T</button>
+                        <button data-key="Y" class="key">Y</button>
+                        <button data-key="U" class="key">U</button>
+                        <button data-key="I" class="key">I</button>
+                        <button data-key="O" class="key">O</button>
+                        <button data-key="P" class="key">P</button>
+                        <button data-key="LBRACKET" data-source="keymapping" class="key">[</button>
+                        <button data-key="RBRACKET" data-source="keymapping" class="key">]</button>
+                        <button data-key="BACKSLASH" data-source="keymapping" class="key">\</button>
+                    </div>
+
+                    <div class="row">
+                        <button data-key="CAPS" class="key wide">Caps</button>
+                        <button data-key="A" class="key">A</button>
+                        <button data-key="S" class="key">S</button>
+                        <button data-key="D" class="key">D</button>
+                        <button data-key="F" class="key">F</button>
+                        <button data-key="G" class="key">G</button>
+                        <button data-key="H" class="key">H</button>
+                        <button data-key="J" class="key">J</button>
+                        <button data-key="K" class="key">K</button>
+                        <button data-key="L" class="key">L</button>
+                        <button data-key="SEMICOLON" data-source="keymapping" class="key">;</button>
+                        <button data-key="APOSTROPHE" data-source="keymapping" class="key">'</button>
+                        <button data-key="ENTER" class="key xwide">Enter</button>
+                    </div>
+
+                    <div class="row">
+                        <button data-key="SHIFT_LEFT" data-source="keymapping" title="keymapping: LSHIFT" class="key xwide">Shift</button>
+                        <button data-key="Z" class="key">Z</button>
+                        <button data-key="X" class="key">X</button>
+                        <button data-key="C" class="key">C</button>
+                        <button data-key="V" class="key">V</button>
+                        <button data-key="B" class="key">B</button>
+                        <button data-key="N" class="key">N</button>
+                        <button data-key="M" class="key">M</button>
+                        <button data-key="COMMA" data-source="keymapping" class="key">,</button>
+                        <button data-key="PERIOD" data-source="keymapping" class="key">.</button>
+                        <button data-key="SLASH" data-source="keymapping" class="key">/</button>
+                        <button data-key="SHIFT_RIGHT" data-source="keymapping" title="keymapping: RSHIFT" class="key xwide">Shift</button>
+                    </div>
+
+                    <div class="row">
+                        <button data-key="CTRL_LEFT" data-source="keymapping" title="keymapping: LCONTROL" class="key wide">Ctrl</button>
+                        <button data-key="ALT_LEFT" data-source="keymapping" title="keymapping: LMENU" class="key wide">Alt</button>
+                        <button data-key="SPACE" class="key space">Space</button>
+                        <button data-key="ALT_RIGHT" data-source="keymapping" title="keymapping: RMENU" class="key wide">Alt</button>
+                        <button data-key="CTRL_RIGHT" data-source="keymapping" title="keymapping: RCONTROL" class="key wide">Ctrl</button>
+                        <span class="gap"></span>
+                        <div class="nav-cluster">
+                            <button data-key="INSERT" class="key nav">Ins</button>
+                            <button data-key="HOME" class="key nav">Home</button>
+                            <button data-key="PAGE_UP" class="key nav">Pg Up</button>
+                            <button data-key="DELETE" class="key nav">Del</button>
+                            <button data-key="END" class="key nav">End</button>
+                            <button data-key="PAGE_DOWN" class="key nav">Pg Dn</button>
+                        </div>
+                        <span class="gap"></span>
+                        <button data-key="ARROW_LEFT" class="key">Left</button>
+                        <div class="arrow-stack">
+                            <button data-key="ARROW_UP" class="key half">Up</button>
+                            <button data-key="ARROW_DOWN" class="key half">Down</button>
+                        </div>
+                        <button data-key="ARROW_RIGHT" class="key">Right</button>
+                    </div>
+                </div>
+
+                <aside class="mouse" aria-label="Mouse state">
+                    <button data-key="LEFT_CLICK" data-source="action-control" class="mouse-button">Left</button>
+                    <button data-key="RIGHT_CLICK" data-source="action-control" class="mouse-button">Right</button>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
