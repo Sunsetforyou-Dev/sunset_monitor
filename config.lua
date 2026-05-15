@@ -3,15 +3,6 @@ Config = {}
 Config.Debug = true
 Config.InputDiagnostics = true
 
--- Add the identifiers that are allowed to use /spec here.
--- Examples:
--- 'license:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
--- 'steam:110000100000000'
--- 'discord:123456789012345678'
-Config.AdminIdentifiers = {
-    'discord:816640087366434836',
-}
-
 Config.NotifyPrefix = '^3[Spectate]^7 '
 
 -- Browser input is captured by the hidden target NUI and forwarded to Lua

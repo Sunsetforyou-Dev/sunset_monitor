@@ -1,7 +1,11 @@
-local isSpectating = false
-local currentTarget = nil
-local savedState = nil
+local spectatorReturnCoords = nil
+local isSpectateEnabled = false
+local isInTransitionState = false
+local storedTargetPed = nil
+local storedTargetPlayerId = nil
+local storedTargetServerId = nil
 
+local monitorVisible = false
 local captureEnabled = false
 local captureWatcherCount = 0
 local previousKeys = {}
@@ -38,6 +42,51 @@ end
 
 buildAllowedInputKeys()
 
+local function buildNuiKeyMap()
+    return {
+        keys = Config.BrowserKeys or {},
+        mouse = Config.MouseButtons or {}
+    }
+end
+
+local function resetNui()
+    SendNUIMessage({ action = 'reset' })
+end
+
+local function showMonitor(target)
+    monitorVisible = true
+    SendNUIMessage({
+        action = 'show',
+        target = {
+            id = target and target.id,
+            name = target and target.name
+        }
+    })
+end
+
+local function hideMonitor()
+    monitorVisible = false
+    SendNUIMessage({ action = 'hide' })
+    resetNui()
+end
+
+local function nextCaptureSession()
+    captureSession = captureSession + 1
+    return captureSession
+end
+
+local function setNuiCapture(enabled, session)
+    SendNUIMessage({
+        action = 'capture:set',
+        enabled = enabled == true,
+        keyMap = buildNuiKeyMap(),
+        session = session or captureSession
+    })
+
+    SetNuiFocus(enabled == true, false)
+    SetNuiFocusKeepInput(enabled == true)
+end
+
 local function sendInputDelta(delta, source)
     TriggerServerEvent('spec:inputUpdate', delta, GetGameTimer())
 
@@ -64,132 +113,220 @@ local function sendInputDelta(delta, source)
     end
 end
 
-local function buildNuiKeyMap()
-    return {
-        keys = Config.BrowserKeys or {},
-        mouse = Config.MouseButtons or {}
-    }
+local function calculateSpectatorCoords(coords)
+    return vector3(coords.x, coords.y, coords.z - 15.0)
 end
 
-local function resetNui()
-    SendNUIMessage({ action = 'reset' })
+local function prepareSpectatorPed(enabled)
+    local ped = PlayerPedId()
+
+    FreezeEntityPosition(ped, enabled)
+    SetEntityVisible(ped, not enabled, false)
+    SetEntityInvincible(ped, enabled)
+    SetEntityCollision(ped, not enabled, not enabled)
+
+    if enabled then
+        TaskLeaveAnyVehicle(ped, 0, 16)
+    end
 end
 
-local function nextCaptureSession()
-    captureSession = captureSession + 1
-    return captureSession
+local function collisionTpCoordTransition(coords)
+    if not IsScreenFadedOut() then
+        DoScreenFadeOut(500)
+    end
+
+    while not IsScreenFadedOut() do
+        Wait(5)
+    end
+
+    local ped = PlayerPedId()
+    RequestCollisionAtCoord(coords.x, coords.y, coords.z)
+    SetEntityCoords(ped, coords.x, coords.y, coords.z, false, false, false, true)
+
+    local attempts = 0
+    while not HasCollisionLoadedAroundEntity(ped) do
+        Wait(5)
+        attempts = attempts + 1
+
+        if attempts > 1000 then
+            error('Collision loading timed out')
+        end
+    end
 end
 
-local function setNuiCapture(enabled, session)
-    SendNUIMessage({
-        action = 'capture:set',
-        enabled = enabled == true,
-        keyMap = buildNuiKeyMap(),
-        session = session or captureSession
-    })
-
-    SetNuiFocus(enabled == true, false)
-    SetNuiFocusKeepInput(enabled == true)
+local function fadeIn()
+    DoScreenFadeIn(500)
+    while IsScreenFadingIn() do
+        Wait(5)
+    end
 end
 
-local function closeNui()
-    SendNUIMessage({ action = 'hide' })
-    SetNuiFocus(false, false)
-    SetNuiFocusKeepInput(false)
-    resetNui()
+local function resetSpectateCache()
+    storedTargetPed = nil
+    storedTargetPlayerId = nil
+    storedTargetServerId = nil
+    spectatorReturnCoords = nil
 end
 
-local function restoreSpectator()
-    if not isSpectating then
+local function stopSpectating()
+    if not isSpectateEnabled and not isInTransitionState then
         return
     end
 
-    NetworkSetInSpectatorMode(false, PlayerPedId())
+    local returnCoords = spectatorReturnCoords
+    isSpectateEnabled = false
+    isInTransitionState = true
 
-    local ped = PlayerPedId()
-    FreezeEntityPosition(ped, false)
-    SetEntityVisible(ped, true, false)
-    SetEntityInvincible(ped, false)
-    SetEntityCollision(ped, true, true)
-
-    if savedState and savedState.coords then
-        SetEntityCoordsNoOffset(ped, savedState.coords.x, savedState.coords.y, savedState.coords.z, false, false, false)
-        SetEntityHeading(ped, savedState.heading or GetEntityHeading(ped))
+    DoScreenFadeOut(500)
+    while not IsScreenFadedOut() do
+        Wait(5)
     end
 
-    isSpectating = false
-    currentTarget = nil
-    savedState = nil
-    closeNui()
+    NetworkSetInSpectatorMode(false, PlayerPedId())
+    SetMinimapInSpectatorMode(false, PlayerPedId())
+
+    if returnCoords then
+        pcall(collisionTpCoordTransition, returnCoords)
+    end
+
+    prepareSpectatorPed(false)
+    resetSpectateCache()
+
+    fadeIn()
+    isInTransitionState = false
 end
 
-local function findTargetPed(serverId)
-    local timeout = GetGameTimer() + 5000
+local function createSpectatorTeleportThread()
+    CreateThread(function()
+        local initialTargetServerId = storedTargetServerId
 
-    while GetGameTimer() < timeout do
-        local player = GetPlayerFromServerId(serverId)
-        if player ~= -1 and NetworkIsPlayerActive(player) then
-            local ped = GetPlayerPed(player)
-            if ped and ped ~= 0 and DoesEntityExist(ped) then
-                return ped
+        while isSpectateEnabled and storedTargetServerId == initialTargetServerId do
+            if not DoesEntityExist(storedTargetPed) then
+                local newPed = GetPlayerPed(storedTargetPlayerId)
+                if newPed and newPed > 0 then
+                    storedTargetPed = newPed
+                else
+                    TriggerServerEvent('spec:spectateFailed')
+                    stopSpectating()
+                    break
+                end
             end
+
+            local coords = calculateSpectatorCoords(GetEntityCoords(storedTargetPed))
+            SetEntityCoords(PlayerPedId(), coords.x, coords.y, coords.z, false, false, false, false)
+
+            Wait(500)
+        end
+    end)
+end
+
+local function resolveTarget(targetServerId)
+    local attempts = 0
+    local resolvedPlayerId = -1
+    local resolvedPed = 0
+
+    while (resolvedPlayerId == -1 or resolvedPed <= 0) and attempts < 300 do
+        attempts = attempts + 1
+        resolvedPlayerId = GetPlayerFromServerId(targetServerId)
+
+        if resolvedPlayerId ~= -1 then
+            resolvedPed = GetPlayerPed(resolvedPlayerId)
         end
 
-        Wait(100)
+        Wait(50)
     end
 
-    return nil
+    if resolvedPlayerId == -1 or resolvedPed <= 0 then
+        return nil, nil
+    end
+
+    return resolvedPlayerId, resolvedPed
 end
 
 RegisterNetEvent('spec:beginSpectate', function(target)
-    restoreSpectator()
-
-    if type(target) ~= 'table' or not target.id then
+    if type(target) ~= 'table' or not target.id or type(target.coords) ~= 'table' then
         notify('Invalid spectate target.')
         return
     end
 
-    local ped = PlayerPedId()
-    savedState = {
-        coords = GetEntityCoords(ped),
-        heading = GetEntityHeading(ped)
-    }
+    if target.id == GetPlayerServerId(PlayerId()) then
+        return
+    end
 
-    isSpectating = true
-    currentTarget = target.id
+    if isInTransitionState then
+        stopSpectating()
+    elseif isSpectateEnabled then
+        stopSpectating()
+    end
 
-    FreezeEntityPosition(ped, true)
-    SetEntityVisible(ped, false, false)
-    SetEntityInvincible(ped, true)
-    SetEntityCollision(ped, false, false)
+    isInTransitionState = true
+    storedTargetPed = nil
+    storedTargetPlayerId = nil
+    storedTargetServerId = nil
 
-    SendNUIMessage({
-        action = 'show',
-        target = {
-            id = target.id,
-            name = target.name or ('Player ' .. target.id)
-        }
-    })
-    SetNuiFocus(false, false)
+    if not spectatorReturnCoords then
+        spectatorReturnCoords = GetEntityCoords(PlayerPedId())
+    end
 
-    CreateThread(function()
-        local targetPed = findTargetPed(target.id)
+    prepareSpectatorPed(true)
 
-        if not isSpectating or currentTarget ~= target.id then
-            return
+    local coordsUnderTarget = calculateSpectatorCoords(target.coords)
+    if not pcall(collisionTpCoordTransition, coordsUnderTarget) then
+        prepareSpectatorPed(false)
+        resetSpectateCache()
+        fadeIn()
+        isInTransitionState = false
+        TriggerServerEvent('spec:spectateFailed')
+        notify('Unable to load target area.')
+        return
+    end
+
+    local resolvedPlayerId, resolvedPed = resolveTarget(target.id)
+    if not resolvedPlayerId or not resolvedPed then
+        if spectatorReturnCoords then
+            pcall(collisionTpCoordTransition, spectatorReturnCoords)
         end
 
-        if not targetPed then
-            notify('Target is not streamed in yet. Input monitor is still active.')
-            return
-        end
+        prepareSpectatorPed(false)
+        resetSpectateCache()
+        fadeIn()
+        isInTransitionState = false
+        TriggerServerEvent('spec:spectateFailed')
+        notify('Target is not streamed in.')
+        return
+    end
 
-        NetworkSetInSpectatorMode(true, targetPed)
-    end)
+    storedTargetPed = resolvedPed
+    storedTargetPlayerId = resolvedPlayerId
+    storedTargetServerId = target.id
+
+    NetworkSetInSpectatorMode(true, resolvedPed)
+    SetMinimapInSpectatorMode(true, resolvedPed)
+
+    isSpectateEnabled = true
+    isInTransitionState = false
+    createSpectatorTeleportThread()
+    fadeIn()
 end)
 
 RegisterNetEvent('spec:endSpectate', function(reason)
-    restoreSpectator()
+    stopSpectating()
+
+    if reason and reason ~= '' then
+        notify(reason)
+    end
+end)
+
+RegisterNetEvent('spec:showMonitor', function(target)
+    if type(target) ~= 'table' then
+        return
+    end
+
+    showMonitor(target)
+end)
+
+RegisterNetEvent('spec:hideMonitor', function(reason)
+    hideMonitor()
 
     if reason and reason ~= '' then
         notify(reason)
@@ -226,6 +363,13 @@ end)
 RegisterNetEvent('spec:updateKeys', function(data)
     if type(data) ~= 'table' then
         return
+    end
+
+    if not monitorVisible then
+        showMonitor({
+            id = data.playerId,
+            name = data.playerName
+        })
     end
 
     SendNUIMessage({
@@ -273,7 +417,8 @@ AddEventHandler('onResourceStop', function(resourceName)
         return
     end
 
-    restoreSpectator()
+    stopSpectating()
+    hideMonitor()
     setNuiCapture(false)
     captureEnabled = false
     captureWatcherCount = 0

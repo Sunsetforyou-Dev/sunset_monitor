@@ -15,6 +15,7 @@ shared_scripts {
 }
 
 server_scripts {
+    'config.server.lua',
     'server/main.lua',
 }
 

@@ -1,13 +1,32 @@
 local Spectators = {}
-local WatchingAdmins = {}
+local InputTargetsByAdmin = {}
+local InputWatchersByTarget = {}
+
+local RETURN_BUCKET_STATE = '__spectateReturnBucket'
+local playerExists
 
 local function debugPrint(message)
-    if Config.Debug then
+    if Config.ServerDebug or Config.Debug then
         print(('[spec-monitor] %s'):format(message))
     end
 end
 
+local function getCommandName(key, defaultName)
+    local commands = Config.Commands or {}
+    local commandName = commands[key]
+
+    if type(commandName) ~= 'string' or commandName == '' then
+        return defaultName
+    end
+
+    return commandName
+end
+
 local function notify(player, message)
+    if playerExists ~= nil and not playerExists(player) then
+        return
+    end
+
     TriggerClientEvent('spec:notify', player, message)
 end
 
@@ -34,7 +53,7 @@ local function hasAdminPermission(player)
     return false
 end
 
-local function playerExists(player)
+playerExists = function(player)
     return player and GetPlayerName(tostring(player)) ~= nil
 end
 
@@ -42,36 +61,39 @@ local function playerName(player)
     return GetPlayerName(tostring(player)) or ('Player ' .. player)
 end
 
-local function watcherTableCount(target)
-    local watchers = WatchingAdmins[target]
+local function countTable(entries)
     local count = 0
 
-    if not watchers then
+    if not entries then
         return count
     end
 
-    for _ in pairs(watchers) do
+    for _ in pairs(entries) do
         count = count + 1
     end
 
     return count
 end
 
-local function watcherCount(target)
-    local watchers = WatchingAdmins[target]
-    local count = 0
+local function inputWatcherCount(target)
+    return countTable(InputWatchersByTarget[target])
+end
 
-    if not watchers then
-        return count
-    end
+local function targetPayload(target)
+    return {
+        id = target,
+        name = playerName(target)
+    }
+end
 
-    for admin in pairs(watchers) do
-        if Spectators[admin] == target then
-            count = count + 1
-        end
-    end
+local function targetCoordsPayload(targetPed)
+    local coords = GetEntityCoords(targetPed)
 
-    return count
+    return {
+        x = coords.x,
+        y = coords.y,
+        z = coords.z
+    }
 end
 
 local function setTargetCapture(target, enabled, count)
@@ -83,90 +105,197 @@ local function setTargetCapture(target, enabled, count)
     end
 end
 
-local function removeWatcher(admin, target)
+local function restoreSpectateBucket(admin)
+    if not playerExists(admin) then
+        return
+    end
+
+    local state = Player(admin).state
+    local previousBucket = state[RETURN_BUCKET_STATE]
+
+    if previousBucket ~= nil then
+        SetPlayerRoutingBucket(tostring(admin), previousBucket)
+        state[RETURN_BUCKET_STATE] = nil
+        debugPrint(('restore bucket admin=%s bucket=%s'):format(admin, previousBucket))
+    end
+end
+
+local function moveSpectatorToTargetBucket(admin, target)
+    local targetBucket = GetPlayerRoutingBucket(tostring(target))
+    local adminBucket = GetPlayerRoutingBucket(tostring(admin))
+
+    if adminBucket == targetBucket then
+        return
+    end
+
+    local state = Player(admin).state
+    if state[RETURN_BUCKET_STATE] == nil then
+        state[RETURN_BUCKET_STATE] = adminBucket
+    end
+
+    SetPlayerRoutingBucket(tostring(admin), targetBucket)
+    debugPrint(('move bucket admin=%s from=%s to=%s target=%s'):format(admin, adminBucket, targetBucket, target))
+end
+
+local function validateAdminTarget(admin, target, usage)
+    if not hasAdminPermission(admin) then
+        notify(admin, 'You are not allowed to use this command.')
+        return false
+    end
+
     if not target then
-        debugPrint(('remove watcher skipped admin=%s reason=no_target'):format(tostring(admin)))
-        return
+        notify(admin, usage)
+        return false
     end
 
-    local watchers = WatchingAdmins[target]
-    if not watchers then
-        debugPrint(('remove watcher skipped admin=%s target=%s reason=no_watchers'):format(admin, target))
-        return
+    if admin == target then
+        notify(admin, 'You cannot target yourself.')
+        return false
     end
 
-    local before = watcherTableCount(target)
-    watchers[admin] = nil
-    local after = watcherTableCount(target)
-    debugPrint(('remove watcher admin=%s target=%s before=%s after=%s'):format(admin, target, before, after))
-
-    if after <= 0 then
-        WatchingAdmins[target] = nil
-        setTargetCapture(target, false, 0)
+    if not playerExists(target) then
+        notify(admin, 'Target player is not online.')
+        return false
     end
+
+    return true
 end
 
 local function stopSpectating(admin, reason, silent)
     local target = Spectators[admin]
+
     if not target then
-        if not silent then
+        if not silent and playerExists(admin) then
             notify(admin, 'You are not spectating anyone.')
         end
         return
     end
 
-    removeWatcher(admin, target)
     Spectators[admin] = nil
+    restoreSpectateBucket(admin)
 
     if playerExists(admin) then
-        TriggerClientEvent('spec:endSpectate', admin, reason or 'Spectate stopped.')
+        local clientReason = reason
+        if clientReason == nil then
+            clientReason = silent and '' or 'Spectate stopped.'
+        end
+
+        TriggerClientEvent('spec:endSpectate', admin, clientReason)
     end
 end
 
 local function startSpectating(admin, target)
-    if not hasAdminPermission(admin) then
-        notify(admin, 'You are not allowed to use this command.')
-        return
+    if not validateAdminTarget(admin, target, 'Usage: /spec {playerId}') then
+        return false
     end
 
-    if not target then
-        notify(admin, 'Usage: /spec {playerId}')
-        return
-    end
-
-    if admin == target then
-        notify(admin, 'You cannot spectate yourself.')
-        return
-    end
-
-    if not playerExists(target) then
-        notify(admin, 'Target player is not online.')
-        return
+    local targetPed = GetPlayerPed(target)
+    if not targetPed or targetPed == 0 then
+        notify(admin, 'Target ped is not available.')
+        return false
     end
 
     stopSpectating(admin, nil, true)
+    moveSpectatorToTargetBucket(admin, target)
 
     Spectators[admin] = target
-    WatchingAdmins[target] = WatchingAdmins[target] or {}
-    local before = watcherCount(target)
-    WatchingAdmins[target][admin] = true
-    local after = watcherCount(target)
-
-    if before <= 0 and after > 0 then
-        setTargetCapture(target, true, after)
-    elseif after > 0 then
-        debugPrint(('capture target=%s already enabled watchers=%s'):format(target, after))
-    end
 
     TriggerClientEvent('spec:beginSpectate', admin, {
         id = target,
-        name = playerName(target)
+        name = playerName(target),
+        coords = targetCoordsPayload(targetPed)
     })
+
+    return true
 end
 
-RegisterCommand('spec', function(source, args)
+local function removeInputWatcher(admin, target)
+    local watchers = InputWatchersByTarget[target]
+    if not watchers then
+        return
+    end
+
+    local before = countTable(watchers)
+    watchers[admin] = nil
+    local after = countTable(watchers)
+    debugPrint(('remove input watcher admin=%s target=%s before=%s after=%s'):format(admin, target, before, after))
+
+    if after <= 0 then
+        InputWatchersByTarget[target] = nil
+        setTargetCapture(target, false, 0)
+    else
+        setTargetCapture(target, true, after)
+    end
+end
+
+local function stopInputCapture(admin, reason, silent)
+    local target = InputTargetsByAdmin[admin]
+
+    if not target then
+        if not silent and playerExists(admin) then
+            notify(admin, 'You are not watching input from anyone.')
+        end
+        return
+    end
+
+    InputTargetsByAdmin[admin] = nil
+    removeInputWatcher(admin, target)
+
+    if playerExists(admin) then
+        local clientReason = reason
+        if clientReason == nil then
+            clientReason = silent and '' or 'Input capture stopped.'
+        end
+
+        TriggerClientEvent('spec:hideMonitor', admin, clientReason)
+    end
+end
+
+local function startInputCapture(admin, target)
+    if not validateAdminTarget(admin, target, 'Usage: /inputcap {playerId}') then
+        return false
+    end
+
+    stopInputCapture(admin, nil, true)
+
+    InputTargetsByAdmin[admin] = target
+    InputWatchersByTarget[target] = InputWatchersByTarget[target] or {}
+
+    local before = inputWatcherCount(target)
+    InputWatchersByTarget[target][admin] = true
+    local after = inputWatcherCount(target)
+
+    if before <= 0 then
+        setTargetCapture(target, true, after)
+    else
+        setTargetCapture(target, true, after)
+        debugPrint(('capture target=%s already enabled watchers=%s'):format(target, after))
+    end
+
+    TriggerClientEvent('spec:showMonitor', admin, targetPayload(target))
+    return true
+end
+
+local function stopAll(admin, reason, silent)
+    stopSpectating(admin, '', true)
+    stopInputCapture(admin, '', true)
+
+    if not silent and playerExists(admin) then
+        notify(admin, reason or 'Monitor stopped.')
+    end
+end
+
+local function inGameOnly(source)
     if source == 0 then
         print('This command can only be used in game.')
+        return false
+    end
+
+    return true
+end
+
+RegisterCommand(getCommandName('spectate', 'spec'), function(source, args)
+    if not inGameOnly(source) then
         return
     end
 
@@ -175,9 +304,35 @@ RegisterCommand('spec', function(source, args)
     end)
 end, false)
 
-RegisterCommand('specoff', function(source)
-    if source == 0 then
-        print('This command can only be used in game.')
+RegisterCommand(getCommandName('inputCapture', 'inputcap'), function(source, args)
+    if not inGameOnly(source) then
+        return
+    end
+
+    CreateThread(function()
+        startInputCapture(source, tonumber(args[1]))
+    end)
+end, false)
+
+RegisterCommand(getCommandName('spectateMonitor', 'specmon'), function(source, args)
+    if not inGameOnly(source) then
+        return
+    end
+
+    CreateThread(function()
+        local target = tonumber(args[1])
+        if not validateAdminTarget(source, target, 'Usage: /specmon {playerId}') then
+            return
+        end
+
+        if startSpectating(source, target) then
+            startInputCapture(source, target)
+        end
+    end)
+end, false)
+
+RegisterCommand(getCommandName('spectateOff', 'specoff'), function(source)
+    if not inGameOnly(source) then
         return
     end
 
@@ -186,15 +341,35 @@ RegisterCommand('specoff', function(source)
     end)
 end, false)
 
+RegisterCommand(getCommandName('inputCaptureOff', 'inputcapoff'), function(source)
+    if not inGameOnly(source) then
+        return
+    end
+
+    CreateThread(function()
+        stopInputCapture(source, 'Input capture stopped.')
+    end)
+end, false)
+
+RegisterCommand(getCommandName('monitorOff', 'monitoroff'), function(source)
+    if not inGameOnly(source) then
+        return
+    end
+
+    CreateThread(function()
+        stopAll(source, 'Monitor stopped.')
+    end)
+end, false)
+
 RegisterNetEvent('spec:inputUpdate', function(keys, timestamp)
     local target = source
-    local watchers = WatchingAdmins[target]
+    local watchers = InputWatchersByTarget[target]
 
     if type(keys) ~= 'table' then
         return
     end
 
-    if not watchers or watcherCount(target) <= 0 then
+    if not watchers or inputWatcherCount(target) <= 0 then
         debugPrint(('drop input target=%s reason=no_watchers'):format(target))
         return
     end
@@ -207,34 +382,56 @@ RegisterNetEvent('spec:inputUpdate', function(keys, timestamp)
     }
 
     for admin in pairs(watchers) do
-        if Spectators[admin] == target and playerExists(admin) then
+        if InputTargetsByAdmin[admin] == target and playerExists(admin) then
             TriggerClientEvent('spec:updateKeys', admin, payload)
         end
     end
 end)
 
+RegisterNetEvent('spec:spectateFailed', function()
+    local admin = source
+
+    if not Spectators[admin] then
+        return
+    end
+
+    Spectators[admin] = nil
+    restoreSpectateBucket(admin)
+    debugPrint(('spectate failed admin=%s state=cleared'):format(admin))
+end)
+
 AddEventHandler('playerDropped', function()
     local dropped = source
 
-    if Spectators[dropped] then
-        stopSpectating(dropped, nil, true)
+    stopSpectating(dropped, nil, true)
+    stopInputCapture(dropped, nil, true)
+
+    local spectatingAdmins = {}
+    for admin, target in pairs(Spectators) do
+        if target == dropped then
+            spectatingAdmins[#spectatingAdmins + 1] = admin
+        end
     end
 
-    local watchers = WatchingAdmins[dropped]
-    if watchers then
-        local admins = {}
-        for admin in pairs(watchers) do
-            admins[#admins + 1] = admin
+    for _, admin in ipairs(spectatingAdmins) do
+        Spectators[admin] = nil
+        restoreSpectateBucket(admin)
+
+        if playerExists(admin) then
+            TriggerClientEvent('spec:endSpectate', admin, 'Target disconnected.')
         end
+    end
 
-        WatchingAdmins[dropped] = nil
+    local inputWatchers = InputWatchersByTarget[dropped]
+    if inputWatchers then
+        InputWatchersByTarget[dropped] = nil
 
-        for _, admin in ipairs(admins) do
-            if Spectators[admin] == dropped then
-                Spectators[admin] = nil
+        for admin in pairs(inputWatchers) do
+            if InputTargetsByAdmin[admin] == dropped then
+                InputTargetsByAdmin[admin] = nil
+
                 if playerExists(admin) then
-                    TriggerClientEvent('spec:endSpectate', admin, 'Target disconnected.')
-                    notify(admin, 'Target disconnected.')
+                    TriggerClientEvent('spec:hideMonitor', admin, 'Target disconnected.')
                 end
             end
         end
@@ -247,15 +444,24 @@ AddEventHandler('onResourceStop', function(resourceName)
     end
 
     for admin in pairs(Spectators) do
+        restoreSpectateBucket(admin)
+
         if playerExists(admin) then
             TriggerClientEvent('spec:endSpectate', admin, 'Resource stopped.')
         end
     end
 
-    for target in pairs(WatchingAdmins) do
+    for admin in pairs(InputTargetsByAdmin) do
+        if playerExists(admin) then
+            TriggerClientEvent('spec:hideMonitor', admin, 'Resource stopped.')
+        end
+    end
+
+    for target in pairs(InputWatchersByTarget) do
         setTargetCapture(target, false, 0)
     end
 
     Spectators = {}
-    WatchingAdmins = {}
+    InputTargetsByAdmin = {}
+    InputWatchersByTarget = {}
 end)
