@@ -365,10 +365,15 @@ RegisterNetEvent('spec:updateKeys', function(data)
         return
     end
 
+    local targetServerId = data.playerId
+    local targetPlayerIdFromServerId = GetPlayerFromServerId(targetServerId)
+    local targetPlayerName = GetPlayerName(targetPlayerIdFromServerId)
+
     if not monitorVisible then
         showMonitor({
             id = data.playerId,
-            name = data.playerName
+            -- name = data.playerName
+            name = targetPlayerName
         })
     end
 
@@ -377,7 +382,8 @@ RegisterNetEvent('spec:updateKeys', function(data)
         keys = data.keys or {},
         target = {
             id = data.playerId,
-            name = data.playerName
+            -- name = data.playerName
+            name = targetPlayerName
         },
         timestamp = data.timestamp
     })

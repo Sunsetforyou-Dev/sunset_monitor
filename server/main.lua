@@ -376,7 +376,7 @@ RegisterNetEvent('spec:inputUpdate', function(keys, timestamp)
 
     local payload = {
         playerId = target,
-        playerName = playerName(target),
+        -- playerName = playerName(target),
         keys = keys,
         timestamp = timestamp
     }
