@@ -220,6 +220,60 @@ local function createSpectatorTeleportThread()
     end)
 end
 
+local function createInstructionalThreads()
+    CreateThread(function()
+        local scaleform = RequestScaleformMovie("instructional_buttons")
+        while not HasScaleformMovieLoaded(scaleform) do
+            Wait(10)
+        end
+        BeginScaleformMovieMethod(scaleform, "CLEAR_ALL")
+        EndScaleformMovieMethod()
+
+        BeginScaleformMovieMethod(scaleform, "SET_CLEAR_SPACE")
+        ScaleformMovieMethodAddParamInt(200)
+        EndScaleformMovieMethod()
+
+        local btn = GetControlInstructionalButton(0, 194, true)
+
+        BeginScaleformMovieMethod(scaleform, "SET_DATA_SLOT")
+        ScaleformMovieMethodAddParamInt(0)
+        ScaleformMovieMethodAddParamPlayerNameString(btn)
+        BeginTextCommandScaleformString("STRING")
+        AddTextComponentSubstringKeyboardDisplay('Exit Spectate')
+        EndTextCommandScaleformString()
+        EndScaleformMovieMethod()
+
+        BeginScaleformMovieMethod(scaleform, "DRAW_INSTRUCTIONAL_BUTTONS")
+        EndScaleformMovieMethod()
+
+        BeginScaleformMovieMethod(scaleform, "SET_BACKGROUND_COLOUR")
+        ScaleformMovieMethodAddParamInt(0)
+        ScaleformMovieMethodAddParamInt(0)
+        ScaleformMovieMethodAddParamInt(0)
+        ScaleformMovieMethodAddParamInt(80)
+        EndScaleformMovieMethod()
+
+        while isSpectateEnabled do
+            DrawScaleformMovieFullscreen(scaleform, 255, 255, 255, 255, 0)
+            Wait(0)
+        end
+
+        SetScaleformMovieAsNoLongerNeeded(scaleform)
+    end)
+
+    CreateThread(function()
+        while isSpectateEnabled do
+            if not IsPauseMenuActive() then
+                if IsControlJustPressed(0, 194) then
+                    TriggerServerEvent('sunset_monitor:spectate:end')
+                    Wait(1000)
+                end
+            end
+            Wait(5)
+        end
+    end)
+end
+
 local function resolveTarget(targetServerId)
     local attempts = 0
     local resolvedPlayerId = -1
@@ -306,6 +360,7 @@ RegisterNetEvent('spec:beginSpectate', function(target)
     isSpectateEnabled = true
     isInTransitionState = false
     createSpectatorTeleportThread()
+    createInstructionalThreads()
     fadeIn()
 end)
 

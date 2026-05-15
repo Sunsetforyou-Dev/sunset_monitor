@@ -101,7 +101,8 @@ local function setTargetCapture(target, enabled, count)
         TriggerClientEvent('spec:setInputCapture', target, enabled, count or 0)
         debugPrint(('capture target=%s enabled=%s watchers=%s'):format(target, tostring(enabled), count or 0))
     else
-        debugPrint(('capture skipped target=%s enabled=%s reason=target_missing'):format(tostring(target), tostring(enabled)))
+        debugPrint(('capture skipped target=%s enabled=%s reason=target_missing'):format(tostring(target),
+            tostring(enabled)))
     end
 end
 
@@ -398,6 +399,30 @@ RegisterNetEvent('spec:spectateFailed', function()
     Spectators[admin] = nil
     restoreSpectateBucket(admin)
     debugPrint(('spectate failed admin=%s state=cleared'):format(admin))
+end)
+
+RegisterNetEvent('sunset_monitor:spectate:start', function(target)
+    local admin = source
+
+    if not inGameOnly(admin) then
+        return
+    end
+
+    CreateThread(function()
+        startSpectating(admin, target)
+    end)
+end)
+
+RegisterNetEvent('sunset_monitor:spectate:end', function()
+    local admin = source
+
+    if not inGameOnly(admin) then
+        return
+    end
+
+    CreateThread(function()
+        stopAll(source, 'Monitor stopped.')
+    end)
 end)
 
 AddEventHandler('playerDropped', function()

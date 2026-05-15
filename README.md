@@ -7,8 +7,10 @@ FiveM resource สำหรับแอดมินที่ต้องกา�
 - Spectate ผู้เล่นแบบแยกโหมด โดยไม่เปิด input monitor
 - Input capture อย่างเดียว โดยแสดง keyboard/mouse monitor ให้แอดมิน
 - Spectate พร้อม input capture ในคำสั่งเดียว
+- แสดง instructional button `Exit Spectate` ระหว่าง spectate
 - รองรับ routing bucket: ย้ายแอดมินไป bucket ของ target ตอนเริ่ม spectate และคืน bucket เดิมตอนจบ
 - ปิด state ให้อัตโนมัติเมื่อ target disconnect หรือ resource stop
+- รองรับ integration events สำหรับเรียกเริ่ม/หยุด spectate จาก resource อื่น
 
 ## Installation
 
@@ -34,6 +36,19 @@ ensure sunset_monitor
 | `/specoff` | หยุด spectate |
 | `/inputcapoff` | หยุด input capture |
 | `/monitoroff` | หยุดทั้ง spectate และ input capture |
+
+## Integration Events
+
+ใช้ event เหล่านี้จาก client/resource อื่นเมื่อต้องการเรียก spectate โดยไม่ผ่าน command
+
+```lua
+TriggerServerEvent('sunset_monitor:spectate:start', targetPlayerId)
+TriggerServerEvent('sunset_monitor:spectate:end')
+```
+
+- `sunset_monitor:spectate:start` เริ่ม spectate ผู้เล่นตาม `targetPlayerId`
+- `sunset_monitor:spectate:end` หยุด spectate และ monitor ของแอดมิน
+- Event เหล่านี้ใช้ permission, target validation, routing bucket handling และ cleanup ชุดเดียวกับ command ปกติ
 
 ## Server Config
 
@@ -80,6 +95,7 @@ Config.Commands.spectate = 'adminspec'
 - `/spec` ไม่แสดง keyboard/mouse monitor
 - `/inputcap` แสดง monitor แต่ไม่เปลี่ยนกล้องหรือตำแหน่งแอดมิน
 - `/specmon` เปิดทั้ง spectate และ input monitor
+- ระหว่าง spectate จะแสดงปุ่ม `Exit Spectate`; ปุ่มนี้ใช้ control `194` และจะส่ง `TriggerServerEvent('sunset_monitor:spectate:end')`
 - หาก target disconnect ระบบจะหยุด session ที่เกี่ยวข้องและแจ้งแอดมิน
 - หาก resource stop ระบบจะสั่ง client ออกจาก spectate, ซ่อน monitor และปิด input capture
 
