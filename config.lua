@@ -98,5 +98,6 @@ Config.BrowserKeys = {
 
 Config.MouseButtons = {
     { id = 'LEFT_CLICK',  label = 'Left Click',  button = 0 },
+    { id = 'MIDDLE_CLICK', label = 'Middle Click', button = 1 },
     { id = 'RIGHT_CLICK', label = 'Right Click', button = 2 },
 }

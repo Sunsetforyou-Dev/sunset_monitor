@@ -1,140 +1,153 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Spectate Input Monitor</title>
+    <title>Spec Keyboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main id="monitor" class="monitor hidden" aria-hidden="true">
-        <section class="panel">
-            <header class="panel-header">
-                <div>
-                    <div class="label">Spectating</div>
-                    <div id="targetName" class="target">Unknown</div>
-                </div>
-                <div id="targetId" class="target-id">ID -</div>
-            </header>
-
-            <div class="input-surface">
-                <div class="keyboard" aria-label="Keyboard state">
-                    <div class="row function-row">
-                        <button data-key="ESC" data-source="keymapping" title="keymapping: ESCAPE" class="key small">Esc</button>
-                        <span class="gap"></span>
-                        <button data-key="F1" data-source="keymapping" class="key small">F1</button>
-                        <button data-key="F2" data-source="keymapping" class="key small">F2</button>
-                        <button data-key="F3" data-source="keymapping" class="key small">F3</button>
-                        <button data-key="F4" data-source="keymapping" class="key small">F4</button>
-                        <span class="gap"></span>
-                        <button data-key="F5" data-source="keymapping" class="key small">F5</button>
-                        <button data-key="F6" data-source="keymapping" class="key small">F6</button>
-                        <button data-key="F7" data-source="keymapping" class="key small">F7</button>
-                        <button data-key="F8" data-source="keymapping" class="key small">F8</button>
-                        <span class="gap"></span>
-                        <button data-key="F9" class="key small">F9</button>
-                        <button data-key="F10" class="key small">F10</button>
-                        <button data-key="F11" class="key small">F11</button>
-                        <button data-key="F12" class="key small">F12</button>
-                    </div>
-
-                    <div class="row">
-                        <button data-key="GRAVE" data-source="keymapping" title="keymapping: OEM_3" class="key">`</button>
-                        <button data-key="1" class="key">1</button>
-                        <button data-key="2" class="key">2</button>
-                        <button data-key="3" class="key">3</button>
-                        <button data-key="4" class="key">4</button>
-                        <button data-key="5" class="key">5</button>
-                        <button data-key="6" class="key">6</button>
-                        <button data-key="7" class="key">7</button>
-                        <button data-key="8" class="key">8</button>
-                        <button data-key="9" class="key">9</button>
-                        <button data-key="0" class="key">0</button>
-                        <button data-key="MINUS" data-source="keymapping" class="key">-</button>
-                        <button data-key="EQUALS" data-source="keymapping" class="key">=</button>
-                        <button data-key="BACKSPACE" class="key wide">Backspace</button>
-                    </div>
-
-                    <div class="row">
-                        <button data-key="TAB" class="key wide">Tab</button>
-                        <button data-key="Q" class="key">Q</button>
-                        <button data-key="W" class="key">W</button>
-                        <button data-key="E" class="key">E</button>
-                        <button data-key="R" class="key">R</button>
-                        <button data-key="T" class="key">T</button>
-                        <button data-key="Y" class="key">Y</button>
-                        <button data-key="U" class="key">U</button>
-                        <button data-key="I" class="key">I</button>
-                        <button data-key="O" class="key">O</button>
-                        <button data-key="P" class="key">P</button>
-                        <button data-key="LBRACKET" data-source="keymapping" class="key">[</button>
-                        <button data-key="RBRACKET" data-source="keymapping" class="key">]</button>
-                        <button data-key="BACKSLASH" data-source="keymapping" class="key">\</button>
-                    </div>
-
-                    <div class="row">
-                        <button data-key="CAPS" class="key wide">Caps</button>
-                        <button data-key="A" class="key">A</button>
-                        <button data-key="S" class="key">S</button>
-                        <button data-key="D" class="key">D</button>
-                        <button data-key="F" class="key">F</button>
-                        <button data-key="G" class="key">G</button>
-                        <button data-key="H" class="key">H</button>
-                        <button data-key="J" class="key">J</button>
-                        <button data-key="K" class="key">K</button>
-                        <button data-key="L" class="key">L</button>
-                        <button data-key="SEMICOLON" data-source="keymapping" class="key">;</button>
-                        <button data-key="APOSTROPHE" data-source="keymapping" class="key">'</button>
-                        <button data-key="ENTER" class="key xwide">Enter</button>
-                    </div>
-
-                    <div class="row">
-                        <button data-key="SHIFT_LEFT" data-source="keymapping" title="keymapping: LSHIFT" class="key xwide">Shift</button>
-                        <button data-key="Z" class="key">Z</button>
-                        <button data-key="X" class="key">X</button>
-                        <button data-key="C" class="key">C</button>
-                        <button data-key="V" class="key">V</button>
-                        <button data-key="B" class="key">B</button>
-                        <button data-key="N" class="key">N</button>
-                        <button data-key="M" class="key">M</button>
-                        <button data-key="COMMA" data-source="keymapping" class="key">,</button>
-                        <button data-key="PERIOD" data-source="keymapping" class="key">.</button>
-                        <button data-key="SLASH" data-source="keymapping" class="key">/</button>
-                        <button data-key="SHIFT_RIGHT" data-source="keymapping" title="keymapping: RSHIFT" class="key xwide">Shift</button>
-                    </div>
-
-                    <div class="row">
-                        <button data-key="CTRL_LEFT" data-source="keymapping" title="keymapping: LCONTROL" class="key wide">Ctrl</button>
-                        <button data-key="ALT_LEFT" data-source="keymapping" title="keymapping: LMENU" class="key wide">Alt</button>
-                        <button data-key="SPACE" class="key space">Space</button>
-                        <button data-key="ALT_RIGHT" data-source="keymapping" title="keymapping: RMENU" class="key wide">Alt</button>
-                        <button data-key="CTRL_RIGHT" data-source="keymapping" title="keymapping: RCONTROL" class="key wide">Ctrl</button>
-                        <span class="gap"></span>
-                        <div class="nav-cluster">
-                            <button data-key="INSERT" class="key nav">Ins</button>
-                            <button data-key="HOME" class="key nav">Home</button>
-                            <button data-key="PAGE_UP" class="key nav">Pg Up</button>
-                            <button data-key="DELETE" class="key nav">Del</button>
-                            <button data-key="END" class="key nav">End</button>
-                            <button data-key="PAGE_DOWN" class="key nav">Pg Dn</button>
-                        </div>
-                        <span class="gap"></span>
-                        <button data-key="ARROW_LEFT" class="key">Left</button>
-                        <div class="arrow-stack">
-                            <button data-key="ARROW_UP" class="key half">Up</button>
-                            <button data-key="ARROW_DOWN" class="key half">Down</button>
-                        </div>
-                        <button data-key="ARROW_RIGHT" class="key">Right</button>
-                    </div>
-                </div>
-
-                <aside class="mouse" aria-label="Mouse state">
-                    <button data-key="LEFT_CLICK" data-source="action-control" class="mouse-button">Left</button>
-                    <button data-key="RIGHT_CLICK" data-source="action-control" class="mouse-button">Right</button>
-                </aside>
+    <div id="admin-overlay" class="hidden" aria-hidden="true">
+        <div id="header">
+            <div id="header-left">
+                <div id="spec-dot"></div>
+                <span id="spec-label">SPECTATING</span>
+                <span id="target-name">-</span>
+                <span id="target-id">#0</span>
             </div>
-        </section>
-    </main>
+        </div>
+
+        <div id="kb-and-mouse">
+            <div id="keyboard">
+                <div class="kb-row">
+                    <div class="key wide-2" id="k-ESC">ESC</div>
+                    <div class="key-gap"></div>
+                    <div class="key" id="k-F1">F1</div>
+                    <div class="key" id="k-F2">F2</div>
+                    <div class="key" id="k-F3">F3</div>
+                    <div class="key" id="k-F4">F4</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key" id="k-F5">F5</div>
+                    <div class="key" id="k-F6">F6</div>
+                    <div class="key" id="k-F7">F7</div>
+                    <div class="key" id="k-F8">F8</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key" id="k-F9">F9</div>
+                    <div class="key" id="k-F10">F10</div>
+                    <div class="key" id="k-F11">F11</div>
+                    <div class="key" id="k-F12">F12</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key" id="k-PRT">PRT</div>
+                    <div class="key" id="k-SCR">SCR</div>
+                    <div class="key" id="k-PAU">PAU</div>
+                </div>
+
+                <div class="kb-row">
+                    <div class="key" id="k-TILDE">~</div>
+                    <div class="key" id="k-1">1</div>
+                    <div class="key" id="k-2">2</div>
+                    <div class="key" id="k-3">3</div>
+                    <div class="key" id="k-4">4</div>
+                    <div class="key" id="k-5">5</div>
+                    <div class="key" id="k-6">6</div>
+                    <div class="key" id="k-7">7</div>
+                    <div class="key" id="k-8">8</div>
+                    <div class="key" id="k-9">9</div>
+                    <div class="key" id="k-0">0</div>
+                    <div class="key" id="k-MINUS">-</div>
+                    <div class="key" id="k-EQ">=</div>
+                    <div class="key wide-3" id="k-BKSP">BACKSPACE</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key" id="k-INS">INS</div>
+                    <div class="key" id="k-HOM">HOM</div>
+                    <div class="key" id="k-PGU">PGU</div>
+                </div>
+
+                <div class="kb-row">
+                    <div class="key wide-2" id="k-TAB">TAB</div>
+                    <div class="key" id="k-Q">Q</div>
+                    <div class="key" id="k-W">W</div>
+                    <div class="key" id="k-E">E</div>
+                    <div class="key" id="k-R">R</div>
+                    <div class="key" id="k-T">T</div>
+                    <div class="key" id="k-Y">Y</div>
+                    <div class="key" id="k-U">U</div>
+                    <div class="key" id="k-I">I</div>
+                    <div class="key" id="k-O">O</div>
+                    <div class="key" id="k-P">P</div>
+                    <div class="key" id="k-LBKT">[</div>
+                    <div class="key" id="k-RBKT">]</div>
+                    <div class="key wide-2" id="k-BSLASH">\</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key" id="k-DEL">DEL</div>
+                    <div class="key" id="k-END">END</div>
+                    <div class="key" id="k-PGD">PGD</div>
+                </div>
+
+                <div class="kb-row">
+                    <div class="key wide-25" id="k-CAPS">CAPS</div>
+                    <div class="key" id="k-A">A</div>
+                    <div class="key" id="k-S">S</div>
+                    <div class="key" id="k-D">D</div>
+                    <div class="key" id="k-F">F</div>
+                    <div class="key" id="k-G">G</div>
+                    <div class="key" id="k-H">H</div>
+                    <div class="key" id="k-J">J</div>
+                    <div class="key" id="k-K">K</div>
+                    <div class="key" id="k-L">L</div>
+                    <div class="key" id="k-SEMI">:</div>
+                    <div class="key" id="k-QUOT">'</div>
+                    <div class="key wide-3" id="k-ENT">ENTER</div>
+                </div>
+
+                <div class="kb-row">
+                    <div class="key wide-35" id="k-LSFT">SHIFT</div>
+                    <div class="key" id="k-Z">Z</div>
+                    <div class="key" id="k-X">X</div>
+                    <div class="key" id="k-C">C</div>
+                    <div class="key" id="k-V">V</div>
+                    <div class="key" id="k-B">B</div>
+                    <div class="key" id="k-N">N</div>
+                    <div class="key" id="k-M">M</div>
+                    <div class="key" id="k-COMMA">,</div>
+                    <div class="key" id="k-DOT">.</div>
+                    <div class="key" id="k-SLASH">/</div>
+                    <div class="key wide-35" id="k-RSFT">SHIFT</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key key-fill"></div>
+                    <div class="key" id="k-UP">▲</div>
+                    <div class="key key-fill"></div>
+                </div>
+
+                <div class="kb-row">
+                    <div class="key wide-15" id="k-LCTRL">CTRL</div>
+                    <div class="key wide-12" id="k-LWIN">WIN</div>
+                    <div class="key wide-12" id="k-LALT">ALT</div>
+                    <div class="key space" id="k-SPC"></div>
+                    <div class="key wide-12" id="k-RALT">ALT</div>
+                    <div class="key wide-12" id="k-RWIN">WIN</div>
+                    <div class="key wide-12" id="k-MENU">≡</div>
+                    <div class="key wide-15" id="k-RCTRL">CTRL</div>
+                    <div class="key-gap-sm"></div>
+                    <div class="key" id="k-LEFT">◄</div>
+                    <div class="key" id="k-DOWN">▼</div>
+                    <div class="key" id="k-RIGHT">►</div>
+                </div>
+            </div>
+
+            <div id="mouse-wrap">
+                <div id="mouse-body">
+                    <div id="mouse-lmb" class="mouse-btn">LMB</div>
+                    <div id="mouse-mmb" class="mouse-mid">
+                        <div id="mouse-scroll"></div>
+                        <span>MMB</span>
+                    </div>
+                    <div id="mouse-rmb" class="mouse-btn">RMB</div>
+                </div>
+                <div id="mouse-label">MOUSE</div>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>

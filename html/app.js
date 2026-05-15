@@ -1,16 +1,106 @@
-const monitor = document.getElementById('monitor');
-const targetName = document.getElementById('targetName');
-const targetId = document.getElementById('targetId');
+const monitor = document.getElementById('admin-overlay');
+const targetName = document.getElementById('target-name');
+const targetId = document.getElementById('target-id');
 const keyElements = new Map();
 const codeToKey = new Map();
 const mouseToKey = new Map();
 const capturedKeys = new Map();
 
+const uiKeyIds = {
+    ESC: 'k-ESC',
+    F1: 'k-F1',
+    F2: 'k-F2',
+    F3: 'k-F3',
+    F4: 'k-F4',
+    F5: 'k-F5',
+    F6: 'k-F6',
+    F7: 'k-F7',
+    F8: 'k-F8',
+    F9: 'k-F9',
+    F10: 'k-F10',
+    F11: 'k-F11',
+    F12: 'k-F12',
+    GRAVE: 'k-TILDE',
+    1: 'k-1',
+    2: 'k-2',
+    3: 'k-3',
+    4: 'k-4',
+    5: 'k-5',
+    6: 'k-6',
+    7: 'k-7',
+    8: 'k-8',
+    9: 'k-9',
+    0: 'k-0',
+    MINUS: 'k-MINUS',
+    EQUALS: 'k-EQ',
+    BACKSPACE: 'k-BKSP',
+    TAB: 'k-TAB',
+    Q: 'k-Q',
+    W: 'k-W',
+    E: 'k-E',
+    R: 'k-R',
+    T: 'k-T',
+    Y: 'k-Y',
+    U: 'k-U',
+    I: 'k-I',
+    O: 'k-O',
+    P: 'k-P',
+    LBRACKET: 'k-LBKT',
+    RBRACKET: 'k-RBKT',
+    BACKSLASH: 'k-BSLASH',
+    CAPS: 'k-CAPS',
+    A: 'k-A',
+    S: 'k-S',
+    D: 'k-D',
+    F: 'k-F',
+    G: 'k-G',
+    H: 'k-H',
+    J: 'k-J',
+    K: 'k-K',
+    L: 'k-L',
+    SEMICOLON: 'k-SEMI',
+    APOSTROPHE: 'k-QUOT',
+    ENTER: 'k-ENT',
+    SHIFT_LEFT: 'k-LSFT',
+    Z: 'k-Z',
+    X: 'k-X',
+    C: 'k-C',
+    V: 'k-V',
+    B: 'k-B',
+    N: 'k-N',
+    M: 'k-M',
+    COMMA: 'k-COMMA',
+    PERIOD: 'k-DOT',
+    SLASH: 'k-SLASH',
+    SHIFT_RIGHT: 'k-RSFT',
+    CTRL_LEFT: 'k-LCTRL',
+    ALT_LEFT: 'k-LALT',
+    SPACE: 'k-SPC',
+    ALT_RIGHT: 'k-RALT',
+    CTRL_RIGHT: 'k-RCTRL',
+    INSERT: 'k-INS',
+    HOME: 'k-HOM',
+    DELETE: 'k-DEL',
+    END: 'k-END',
+    PAGE_UP: 'k-PGU',
+    PAGE_DOWN: 'k-PGD',
+    ARROW_LEFT: 'k-LEFT',
+    ARROW_UP: 'k-UP',
+    ARROW_DOWN: 'k-DOWN',
+    ARROW_RIGHT: 'k-RIGHT',
+    LEFT_CLICK: 'mouse-lmb',
+    MIDDLE_CLICK: 'mouse-mmb',
+    RIGHT_CLICK: 'mouse-rmb',
+};
+
 let captureEnabled = false;
 let captureSession = 0;
 
-document.querySelectorAll('[data-key]').forEach((element) => {
-    keyElements.set(element.dataset.key, element);
+Object.entries(uiKeyIds).forEach(([keyId, elementId]) => {
+    const element = document.getElementById(elementId);
+    if (element) {
+        keyElements.set(keyId, element);
+    }
 });
 
 function setVisible(visible) {
@@ -24,12 +114,12 @@ function setTarget(target) {
     }
 
     targetName.textContent = target.name || 'Unknown';
-    targetId.textContent = target.id ? `ID ${target.id}` : 'ID -';
+    targetId.textContent = target.id ? `#${target.id}` : '#0';
 }
 
 function resetKeys() {
     keyElements.forEach((element) => {
-        element.classList.remove('pressed');
+        element.classList.remove('on');
     });
 }
 
@@ -41,7 +131,7 @@ function updateKeys(keys) {
     Object.entries(keys).forEach(([key, pressed]) => {
         const element = keyElements.get(key);
         if (element) {
-            element.classList.toggle('pressed', pressed === true);
+            element.classList.toggle('on', pressed === true);
         }
     });
 }
