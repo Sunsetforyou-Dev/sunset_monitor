@@ -169,7 +169,6 @@ function rebuildCaptureMaps(keyMap) {
 }
 
 function stopCapture(session) {
-    releaseCapturedKeys('nui-stop');
     captureEnabled = false;
     captureSession = Number.isFinite(session) ? session : 0;
     capturedKeys.clear();
@@ -208,31 +207,8 @@ function sendCapturedKey(keyId, pressed, source) {
     });
 }
 
-function releaseCapturedKeys(source) {
-    if (!captureEnabled || captureSession <= 0 || capturedKeys.size <= 0) {
-        capturedKeys.clear();
-        return;
-    }
-
-    const releasedKeys = {};
-
-    capturedKeys.forEach((pressed, keyId) => {
-        if (pressed === true) {
-            releasedKeys[keyId] = false;
-        }
-    });
-
+function clearCapturedKeys() {
     capturedKeys.clear();
-
-    if (Object.keys(releasedKeys).length <= 0) {
-        return;
-    }
-
-    nuiPost('inputDelta', {
-        session: captureSession,
-        source,
-        keys: releasedKeys,
-    });
 }
 
 window.addEventListener('keydown', (event) => {
@@ -274,13 +250,7 @@ window.addEventListener('contextmenu', (event) => {
 });
 
 window.addEventListener('blur', () => {
-    releaseCapturedKeys('nui-blur');
-});
-
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-        releaseCapturedKeys('nui-hidden');
-    }
+    clearCapturedKeys();
 });
 
 window.addEventListener('message', (event) => {
